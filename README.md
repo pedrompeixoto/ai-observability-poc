@@ -48,7 +48,9 @@ The **Claude HUB** sidebar gives each session a name (like `brave-otter`) and a 
 works, waits for input, finishes, or goes idle. A green check in the sidebar and Room marks a finished session
 until its next prompt or new work. Main-agent completion also uses the existing notification settings. Cards show
 the terminal, activity, token and spend counters, and a subagent tree. The context bar estimates usage from
-the main agent’s latest model request and the model’s context window. Click a session or agent to focus on it, or click it again to clear the focus.
+the main agent’s latest model request and the model’s context window. Click a session or agent to focus on it,
+or click it again to clear the focus. Use **Rename** on a session card to set a display name saved in this browser.
+Save a blank name to restore the generated one.
 
 - **Room** (`1`) seats each session’s cat at a desk. Cyan marks running work, amber marks a session that needs input, and green marks completion. The monitor shows the main agent and opens panes for subagents. The Room adds a row after every three desks. Click a desk or press `Enter` on it to open that session’s transcript.
 - **Transcript** (`2`) shows your prompts and Claude’s replies. Expand a work summary for model calls, tools, and subagent steps, or click a message to expand its text. A long task that finishes cleanly gets confetti when reduced motion is off.

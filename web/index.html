@@ -82,7 +82,7 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;margin-bloc
 
 /* sessions */
 #sessions{display:grid;gap:6px}
-.sess{--rail:var(--line2);border:1px solid var(--line);border-left:3px solid var(--rail);background:var(--panel);padding:11px 12px}
+.sess{position:relative;--rail:var(--line2);border:1px solid var(--line);border-left:3px solid var(--rail);background:var(--panel);padding:11px 12px}
 .sess.working{--rail:var(--acc)}
 .sess.done{--rail:var(--ok)}
 .sess.asking{--rail:var(--warn);border-color:var(--warn);background:var(--warnbg)}
@@ -134,7 +134,7 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;margin-bloc
 .tabs button{white-space:nowrap;border:0;border-bottom:2px solid transparent;background:none;border-radius:0;color:var(--mute);font-weight:500;padding:0 14px;}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc);box-shadow:inset 0 -1px var(--acc)}
 .phead{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;margin-bottom:6px;padding-left:10px;border-left:3px solid var(--c)}
-.phead h3{scroll-margin-top:125px;margin:0;font:600 19px var(--mono);letter-spacing:-.2px}
+.phead h3{overflow-wrap:anywhere;scroll-margin-top:125px;margin:0;font:600 19px var(--mono);letter-spacing:-.2px}
 .phead .sub{color:var(--mute);font:12.5px var(--mono)}
 
 /* transcript */
@@ -257,10 +257,18 @@ button:disabled{opacity:.6;cursor:progress}
 .sess-select .bot{grid-row:span 2}
 .sess-select .srow>span:nth-child(2){display:contents}
 .sess-select .sname{grid-area:1 / 2}
-.sess-select .sid{grid-area:2 / 2 / 3 / -1}
+.sess-select .sid{grid-area:2 / 2 / 3 / -1;padding-inline-end:54px}
 .sess-select .st{grid-area:1 / 3}
 .sname,.sid,.agent-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .srow .st{font-size:11px;text-align:right}
+.sess-rename{position:absolute;inset-block-start:31px;inset-inline-end:12px;min-height:20px;padding:0 5px;font:11px var(--sans);color:var(--mute)}
+.sess-rename:hover,.sess-rename[aria-expanded=true]{color:var(--ink);border-color:var(--acc)}
+.sess-rename-form{display:grid;gap:6px;margin-top:8px;padding:8px;border:1px solid var(--line);background:var(--panel)}
+.sess-rename-form label{display:grid;gap:4px;font-size:12px}
+.sess-rename-form input{width:100%;border:1px solid var(--line2);background:var(--bg);color:var(--ink);font:13px var(--mono);padding:5px 6px}
+.sess-rename-form small{color:var(--mute)}
+.sess-rename-actions{display:flex;gap:6px;justify-content:flex-end}
+.sess-rename-actions button{min-height:26px;padding:0 7px;font-size:12px}
 .agent-select{display:flex;align-items:center;gap:6px;padding:2px 4px 2px 12px;font:12px var(--mono)}
 .agent-select:hover,.agent-select[aria-pressed=true]{background:var(--panel2)}
 .agent-select .tag{font-size:11px;white-space:nowrap}
@@ -302,6 +310,7 @@ button:disabled{opacity:.6;cursor:progress}
 .dh h3{color:var(--k);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:640px){
   .role time{display:inline;margin-left:8px}
+  .sess-rename-form input{font-size:16px}
   .bar{grid-template-columns:minmax(0,1fr) minmax(32px,1fr) auto;gap:6px}
 }
 
@@ -389,6 +398,14 @@ const ADJ = ['brave', 'sleepy', 'quick', 'calm', 'witty', 'bold', 'sunny', 'luck
 const ANIMAL = ['otter', 'fox', 'heron', 'panda', 'lynx', 'koala', 'badger', 'falcon', 'gecko', 'moose', 'orca', 'yak', 'wombat', 'raven', 'bison', 'marten', 'puffin', 'lemur', 'ibex', 'newt'];
 let colorSeq = 0; // sessions get colours in order of appearance, so the first few never share one
 const sessName = (id) => { const h = hash(id + '#'); return ADJ[h % ADJ.length] + '-' + ANIMAL[(h >>> 8) % ANIMAL.length]; };
+const sessionNameKey = (id) => 'session.name.' + id;
+function readSessionName(id) {
+  try {
+    const saved = localStorage.getItem(sessionNameKey(id));
+    if (saved) return saved;
+  } catch {} // The dashboard still works when browser storage is unavailable.
+  return sessName(id);
+}
 const AGENT_COLORS = SESS_COLORS.slice(1);
 const agentColor = (name) => name === 'main' ? SESS_COLORS[0] : AGENT_COLORS[hash(name) % AGENT_COLORS.length];
 
@@ -556,7 +573,7 @@ const buckets = new Array(60).fill(0);
 function ensure(ev) {
   const { a, ts, session, agent, agentName } = ev;
   let s = sessions.get(session);
-  if (!s) sessions.set(session, s = { id: session, name: sessName(session), color: SESS_COLORS[colorSeq++ % SESS_COLORS.length], first: ts, last: ts, terminal: a['terminal.type'],
+  if (!s) sessions.set(session, s = { id: session, name: readSessionName(session), color: SESS_COLORS[colorSeq++ % SESS_COLORS.length], first: ts, last: ts, terminal: a['terminal.type'],
     stats: newStats(), agents: new Map(), turns: [], turnBy: new Map(), nTurn: 0 });
   if (!s.terminal && a['terminal.type']) s.terminal = a['terminal.type']; // hook events don't carry it
   let ag = s.agents.get(agent);
@@ -947,7 +964,7 @@ function station(s, i) {
       <path fill="#c6d5e8" d="M62 84.5h2.5v.5H62z"/>
       <rect class="rm-spot" x=".5" y="56.5" width="72" height="61" stroke="${accent}"/>
     </g>
-    <text x="36" y="109.5" text-anchor="middle" class="rm-t">${esc(s.name)}</text>
+    <text x="36" y="109.5" text-anchor="middle" class="rm-t"><title>${esc(s.name)}</title>${esc(trunc(s.name, 31))}</text>
     <text x="36" y="115" text-anchor="middle" class="rm-s" fill="${accent}">${label}</text>
   </g>`;
 }
@@ -1148,9 +1165,63 @@ function sessionCard(s) {
       <span class="smeta"><span><b class="odo" data-count="tokens"></b> tok</span><span><b class="odo" data-count="cost"></b></span>
         <span class="ctx" hidden></span><span class="bad" hidden></span></span>
       <span class="fuel" hidden><i></i></span>
-    </button><ul class="tree" hidden></ul>`;
+    </button>
+    <button class="sess-rename" type="button" aria-expanded="false" aria-label="Rename session ${esc(s.name)}">Rename</button>
+    <form class="sess-rename-form" hidden>
+      <label>Session name <input type="text" autocomplete="off" placeholder="${esc(sessName(s.id))}"></label>
+      <small>Leave blank to restore the generated name.</small>
+      <div class="sess-rename-actions"><button type="button">Cancel</button><button type="submit">Save</button></div>
+    </form>
+    <ul class="tree" hidden></ul>`;
+  const rename = card.querySelector('.sess-rename');
+  const form = card.querySelector('form');
+  const input = form.querySelector('input');
+  const close = () => {
+    form.hidden = true;
+    rename.setAttribute('aria-expanded', 'false');
+    rename.focus({ preventScroll: true });
+  };
+  rename.onclick = () => {
+    if (!form.hidden) { close(); return; }
+    input.value = s.name;
+    form.hidden = false;
+    rename.setAttribute('aria-expanded', 'true');
+    input.focus();
+    input.select();
+  };
+  form.querySelector('[type=button]').onclick = close;
+  form.onkeydown = (e) => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    close();
+  };
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    close();
+    renameSession(s, input.value);
+  };
   return card;
 }
+
+function renameSession(s, value) {
+  const generated = sessName(s.id);
+  const name = value.trim() || generated;
+  if (s.name === name) return;
+  try {
+    const key = sessionNameKey(s.id);
+    if (name === generated) localStorage.removeItem(key);
+    else localStorage.setItem(key, name);
+  } catch {
+    toast('Name updated for this visit', 'Browser storage is unavailable', 'var(--warn)');
+  }
+  s.name = name;
+  events.forEach((ev) => { if (ev.s === s) delete ev.hay; });
+  renderFocus();
+  renderView();
+  scheduleRender();
+}
+
 function renderSessions() {
   const box = $('sessions');
   if (!sessions.size) {
@@ -1174,6 +1245,11 @@ function renderSessions() {
       sessionCards.set(s.id, entry);
     }
     const { card } = entry;
+    const name = card.querySelector('.sname');
+    if (name.textContent !== s.name) {
+      name.textContent = name.title = s.name;
+      card.querySelector('.sess-rename').setAttribute('aria-label', 'Rename session ' + s.name);
+    }
     if (card !== next) box.insertBefore(card, next);
     next = card.nextElementSibling;
     const state = sessState(s);
@@ -1217,13 +1293,14 @@ function renderSessions() {
   $('sCount').textContent = `${activeCount}/${sessions.size} active`;
   if (activeSession && document.activeElement !== active) {
     const card = sessionCards.get(activeSession)?.card;
-    const button = activeAgent != null ? card?.querySelector(`[data-a="${CSS.escape(activeAgent)}"]`) : card?.firstElementChild;
-    button?.focus({ preventScroll: true });
+    const control = card?.contains(active) ? active
+      : activeAgent != null ? card?.querySelector(`[data-a="${CSS.escape(activeAgent)}"]`) : card?.firstElementChild;
+    control?.focus({ preventScroll: true });
   }
 }
 $('sessions').addEventListener('click', (e) => {
   const card = e.target.closest('.sess');
-  if (!card || !e.target.closest('button')) return;
+  if (!card || !e.target.closest('.sess-select, .agent-select')) return;
   const agent = e.target.closest('[data-a]')?.dataset.a;
   setFocus({ session: card.dataset.s, agent: agent === 'main' ? undefined : agent });
 });
@@ -1455,11 +1532,17 @@ function renderIns() {
   const st = newStats(); evs.forEach((e) => bump(st, e));
   const s = focus ? sessions.get(focus.session) : null;
   const byModel = Object.create(null), byTool = Object.create(null), byAgent = Object.create(null);
+  const nameCounts = new Map();
+  if (!focus) sessions.forEach(({ name }) => nameCounts.set(name, (nameCounts.get(name) || 0) + 1));
   evs.forEach((e) => {
     if (e.type === 'api_request') {
       const m = e.a.model || '?'; byModel[m] = byModel[m] || { tok: 0, cost: 0 };
       byModel[m].tok += inputTokens(e.a) + num(e.a.output_tokens); byModel[m].cost += num(e.a.cost_usd);
-      const key = (focus ? '' : e.s.name + ' › ') + e.agentName; byAgent[key] = byAgent[key] || { cost: 0, c: agentColor(e.agentName) }; byAgent[key].cost += num(e.a.cost_usd);
+      const key = JSON.stringify([e.session, e.agentName]);
+      const sessionLabel = nameCounts.get(e.s.name) > 1 ? `${e.s.name} (${sid8(e.session)})` : e.s.name;
+      const label = focus ? e.agentName : `${sessionLabel} › ${e.agentName}`;
+      byAgent[key] ||= { label, cost: 0, c: agentColor(e.agentName) };
+      byAgent[key].cost += num(e.a.cost_usd);
     }
     if (e.type === 'tool_result') { const n = e.a.tool_name || '?'; byTool[n] = byTool[n] || { n: 0, bad: 0, ms: 0 }; byTool[n].n++; byTool[n].ms += num(e.a.duration_ms); if (e.a.success != null && !bool(e.a.success)) byTool[n].bad++; }
   });
@@ -1483,7 +1566,7 @@ function renderIns() {
       ${s ? `<div class="box" style="--c:${s.color}"><h4>Cost per turn</h4>${bars(turnRows, (r) => money(r.v) + ' · ' + k(r.tok))}</div>` : ''}
       <div class="box"><h4>Tools <span class="nodata">(failures in red)</span></h4>${bars(Object.entries(byTool).sort((x, y) => y[1].n - x[1].n).slice(0, 12).map(([l, v]) => ({ l, v: v.n - v.bad, bad: v.bad, n: v.n, ms: v.ms, c: 'var(--ok)' })), (r) => r.n + ' · ' + dur(r.ms / r.n) + ' avg')}</div>
       <div class="box"><h4>Tokens by model</h4>${bars(Object.entries(byModel).sort((x, y) => y[1].tok - x[1].tok).map(([l, v]) => ({ l, v: v.tok, cost: v.cost, c: 'var(--acc)' })), (r) => k(r.v) + ' · ' + money(r.cost))}</div>
-      <div class="box"><h4>Cost by agent</h4>${bars(Object.entries(byAgent).sort((x, y) => y[1].cost - x[1].cost).slice(0, 12).map(([l, v]) => ({ l, v: v.cost, c: v.c })), (r) => money(r.v))}</div>
+      <div class="box"><h4>Cost by agent</h4>${bars(Object.values(byAgent).sort((x, y) => y.cost - x.cost).slice(0, 12).map((v) => ({ l: v.label, v: v.cost, c: v.c })), (r) => money(r.v))}</div>
       <div class="box"><h4>Slowest steps <span class="nodata">(click to inspect)</span></h4>${bars(slow.map((e) => ({ l: e.type === 'api_request' ? e.a.model || 'api_request' : toolBrief(e.a.tool_name, e.a.tool_parameters, 50), v: num(e.a.duration_ms), e, c: ICON(e)[1] })), (r) => dur(r.v))}</div>
     </div>`;
 }
