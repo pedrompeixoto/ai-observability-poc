@@ -20,7 +20,62 @@ go run .                      # relay + dashboard on http://localhost:4318
 open http://localhost:4318
 ```
 
-Then start Claude Code **from this folder**:
+### Launch button (macOS)
+
+**New session** opens a new `claude` session in a terminal app, with the telemetry vars
+exported and `--settings claude-hooks.json` passed. Sessions started this way don't need the `/status` approval below.
+The terminal picker in the **⋯** menu lists whichever of Ghostty, iTerm2, Terminal, WezTerm, kitty and Alacritty are installed, and remembers your choice.
+Sessions start in the folder the relay runs from. Use `go run . -launch-dir ~/code/other-repo` to start them somewhere else.
+
+Ghostty has two entries:
+
+- **Ghostty** starts a new Ghostty instance with its own window (`open -na Ghostty --args ... -e ...`).
+- **Ghostty (new tab)** adds a tab to the front window of the Ghostty you already have open, using Ghostty's
+  AppleScript support (Ghostty 1.4+). If Ghostty isn't running, it opens a new window instead. The first time,
+  macOS asks whether the app running the relay (your terminal, for `go run .`) may control Ghostty. If you said no,
+  allow it in System Settings > Privacy & Security > Automation and try again. It fails if your Ghostty config
+  sets `macos-applescript = false`.
+
+If Ghostty shows a **Configuration Errors** dialog when it opens, the problem is in your own Ghostty config, not in
+the launch. Run `/Applications/Ghostty.app/Contents/MacOS/ghostty +validate-config` to see the file and line. The
+dashboard also shows these errors after a Ghostty launch.
+
+The relay only accepts a launch from this machine and from the dashboard's own origin, and it runs a fixed command.
+
+### Room / Transcript / Raw / Insights
+
+The **Claude HUB** sidebar gives each session a name (like `brave-otter`) and a pixel-art robot cat that reacts as it
+works, waits for input, finishes, or goes idle. A green check in the sidebar and Room marks a finished session
+until its next prompt or new work. Main-agent completion also uses the existing notification settings. Cards show
+the terminal, activity, token and spend counters, and a subagent tree. The context bar estimates usage from
+the main agent’s latest model request and the model’s context window. Click a session or agent to focus on it, or click it again to clear the focus.
+
+- **Room** (`1`) seats each session’s cat at a desk. Cyan marks running work, amber marks a session that needs input, and green marks completion. The monitor shows the main agent and opens panes for subagents. The Room adds a row after every three desks. Click a desk or press `Enter` on it to open that session’s transcript.
+- **Transcript** (`2`) shows your prompts and Claude’s replies. Expand a work summary for model calls, tools, and subagent steps, or click a message to expand its text. A long task that finishes cleanly gets confetti when reduced motion is off.
+- **Raw events** (`3`) shows the event feed. Press `/` to search across attributes. Click group filters to toggle them, or Alt/⌘-click to show only one group.
+- **Insights** (`4`) shows cost per turn, tokens by model, tool calls and failures, cost by agent, and the slowest steps.
+
+Use **Inspect** on a step or click a raw row to see its attributes and the original record. Press `Esc` to
+close the drawer or menu, or clear the focused search. Click **Spend** or **Tokens** for the totals breakdown.
+Use **⋯** for connection status, notifications, pause, and clear.
+
+### Needs input + notifications
+
+OTel logs only report a permission decision *after* you answer it, so the dashboard can't tell from them that an
+agent is waiting. `claude-hooks.json` configures HTTP hooks (`PermissionRequest`, `Notification`, and a few
+"it moved on" hooks) that POST to the relay's `/v1/hooks`. When an agent is blocked, the dashboard shows:
+
+- a bar at the top listing each waiting session or agent, what it's asking, and for how long (click to jump to it)
+- an amber session card and agent row, and `(n) needs input` in the tab title
+- a notification. Turn on **Notifications** once from the **⋯** menu to allow system notifications. They fire when the tab isn't
+  focused; otherwise you get an in-page toast. API errors and finished background agents notify too.
+
+For a session you start yourself, add the hooks with `claude --settings claude-hooks.json`.
+Open `?demo` to see simulated sessions in every state and try **Show me** or **Dismiss** on permission prompts.
+
+### Manual start
+
+Start Claude Code **from this folder**:
 
 ```sh
 claude
@@ -46,10 +101,28 @@ By default Claude Code redacts prompt and response text. `OTEL_LOG_USER_PROMPTS=
 If they're in `.claude/settings.json` but you still see redacted values, the project's
 telemetry vars haven't been approved yet (see `/status` above) or `claude` wasn't restarted.
 
+## Dev / hot reload
+
+```sh
+./dev.sh                      # relay with -dev, rebuilt and restarted when a .go file changes
+./dev.sh -addr :4319          # extra args go to the relay (e.g. next to a relay already on :4318)
+```
+
+- **Dashboard:** with `-dev`, the relay polls `web/` and sends a `reload` event on `/dev/reload` (SSE) when a
+  file changes. Open dashboards reload themselves.
+- **Go:** `dev.sh` rebuilds on `*.go` / `go.mod` changes and restarts the relay. If the build fails, the old relay keeps
+  running. The dashboard reloads once the new relay is up, because it sees a new boot ID on `/dev/reload`.
+  `dev.sh` uses `fswatch` if it's installed and polls every 0.5s otherwise. [`air`](https://github.com/air-verse/air)
+  works too if you already use it. Just pass `-dev` to the binary it runs.
+- `-dev` is off for a plain `go run .`. A reload wipes the dashboard's in-memory history, so you only want it while you edit.
+- `-addr` only changes where the relay listens. Launched sessions still send telemetry to `:4318`.
+
 ## Files
 
 - `main.go` — relay (standard library only)
+- `dev.go` — `-dev` live reload; `dev.sh` — rebuild/restart loop for development
 - `web/index.html` — dashboard (plain JS, no build)
+- `claude-hooks.json` — HTTP hooks that report "needs input" to the relay
 - `.claude/settings.json` — project-local telemetry env
 
 ## POC limitations
@@ -58,6 +131,4 @@ telemetry vars haven't been approved yet (see `/status` above) or `claude` wasn'
   who can reach it can post to `/v1/logs` or read the `/events` stream (which can include prompt text).
 - **Logs only.** OTLP metrics and traces are ignored; token and cost stats come from fields inside log events.
 - **In-memory only.** Nothing is stored; events reach only browsers connected at the time.
-- **`.claude/settings.json` is currently empty (`{}`).** Until the telemetry env is added there,
-  use the one-run env-var command above.
 - No tests, CI, or packaging.

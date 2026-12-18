@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "PermissionRequest": [{ "hooks": [{ "type": "http", "url": "http://localhost:4318/v1/hooks", "timeout": 2 }] }],
+    "Notification": [{ "hooks": [{ "type": "http", "url": "http://localhost:4318/v1/hooks", "timeout": 2 }] }],
+    "PostToolUse": [{ "hooks": [{ "type": "http", "url": "http://localhost:4318/v1/hooks", "timeout": 2 }] }],
+    "PostToolUseFailure": [{ "hooks": [{ "type": "http", "url": "http://localhost:4318/v1/hooks", "timeout": 2 }] }],
+    "UserPromptSubmit": [{ "hooks": [{ "type": "http", "url": "http://localhost:4318/v1/hooks", "timeout": 2 }] }],
+    "ElicitationResult": [{ "hooks": [{ "type": "http", "url": "http://localhost:4318/v1/hooks", "timeout": 2 }] }],
+    "Stop": [{ "hooks": [{ "type": "http", "url": "http://localhost:4318/v1/hooks", "timeout": 2 }] }]
+  }
+}
