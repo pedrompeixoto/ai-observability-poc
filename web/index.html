@@ -1797,7 +1797,14 @@ function handle(e) {
     handleSessionLifecycle(ev);
     return;
   }
-  const life = sessionLifecycle.get(ev.session);
+  let life = sessionLifecycle.get(ev.session);
+  // HTTP hooks don't support SessionStart. A real prompt after an exit
+  // is the first signal from a resumed session with the same ID.
+  const newPrompt = ev.agent === 'main' && !ev.notices && (ev.type === 'hook.UserPromptSubmit' || ev.type === 'user_prompt');
+  if (life?.ended && ev.ts > life.at && newPrompt) {
+    handleSessionLifecycle(ev);
+    life = sessionLifecycle.get(ev.session);
+  }
   const live = !life || (!life.ended && ev.ts >= life.at);
   if (!live && QUIET_HOOKS.has(ev.type)) return;
   const { s, ag } = ensure(ev, live);

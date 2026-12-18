@@ -1,6 +1,8 @@
 {
+  "sandbox": {
+    "network": { "allowedDomains": ["localhost:4318"] }
+  },
   "hooks": {
-    "SessionStart": [{ "hooks": [{ "type": "http", "url": "http://localhost:4318/v1/hooks", "timeout": 2 }] }],
     "SessionEnd": [{ "hooks": [{ "type": "http", "url": "http://localhost:4318/v1/hooks", "timeout": 2 }] }],
     "PreToolUse": [{ "matcher": "AskUserQuestion", "hooks": [{ "type": "http", "url": "http://localhost:4318/v1/hooks", "timeout": 2 }] }],
     "PermissionRequest": [{ "hooks": [{ "type": "http", "url": "http://localhost:4318/v1/hooks", "timeout": 2 }] }],

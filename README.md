@@ -50,8 +50,8 @@ until its next prompt or new work. Main-agent completion also uses the existing 
 the terminal, activity, token and spend counters, and a subagent tree. The context bar estimates usage from
 the main agent’s latest model request and the model’s context window. Click a session or agent to focus on it,
 or click it again to clear the focus. Use **Rename** on a session card to set a display name saved in this browser.
-Save a blank name to restore the generated one. Tracked sessions leave the sidebar and Room when Claude Code exits,
-and return if resumed. Inspect captured telemetry from Raw events and Insights.
+Save a blank name to restore the generated one. Tracked sessions leave the sidebar and Room when Claude Code exits.
+A resumed session returns when you send its next prompt. Inspect captured telemetry from Raw events and Insights.
 
 - **Room** (`1`) seats each session’s cat at a desk. Cyan marks running work, amber marks a session that needs input, and green marks completion. The monitor shows the main agent and opens panes for subagents. The Room adds a row after every three desks. Click a desk or press `Enter` on it to open that session’s transcript.
 - **Transcript** (`2`) shows your prompts and Claude’s replies. Expand a work summary for model calls, tools, and subagent steps, or click a message to expand its text. A long task that finishes cleanly gets confetti when reduced motion is off.
@@ -77,7 +77,8 @@ agent is waiting. `claude-hooks.json` configures HTTP hooks (`PermissionRequest`
 - a completion notification once Claude's `Stop` hook confirms a captured prompt has finished. The dashboard
   waits for pending input and any background tasks reported by the hook.
 
-For a session you start yourself, add the hooks with `claude --settings claude-hooks.json`.
+For a session you start yourself, add the hooks with `claude --settings claude-hooks.json`. The bundled settings
+allow the relay at `localhost:4318` in Claude Code’s sandbox so the HTTP hooks can reach it.
 Open `?demo` to see simulated sessions in every state and try opening or dismissing a request in the **Needs input** inbox.
 
 ### Manual start
