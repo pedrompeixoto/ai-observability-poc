@@ -47,7 +47,7 @@ code{font-family:var(--mono)}
 .ctr + .ctr{border-left:1px solid var(--line);padding-left:16px}
 .ctr b.big{font-size:22px;font-weight:600;color:var(--acc)}
 .spark{display:flex;align-items:flex-end;gap:1px;height:26px;width:96px;border-bottom:1px solid var(--line2)}
-.spark i{flex:1;background:var(--acc);opacity:.6;min-height:1px;transition:height .4s}
+.spark i{flex:1;background:var(--acc);opacity:.6;min-height:1px}
 .err{color:var(--red);font:500 12px var(--mono);border:1px solid currentColor;border-radius:0;padding:1px 6px}
 .launch{background:var(--ink);color:var(--panel);border-color:var(--ink);font-weight:500}
 .menu{position:relative}
@@ -66,13 +66,24 @@ code{font-family:var(--mono)}
 .ods{display:flex;flex-direction:column}
 .ods span,.odc{display:block;height:1.15em;line-height:1.15em}
 
-/* permission request */
-.ask{margin-top:16px;background:var(--warnbg);border:1px solid var(--warn);border-left-width:3px;border-radius:0;padding:10px 14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.ask .badge{font:600 12px var(--mono);color:var(--warn)}
-.ask p{margin:0;flex:1 1 300px}
-.ask code{font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:0;padding:1px 6px}
-.ask .wt{font:12.5px var(--mono);color:var(--mute);margin-left:6px}
-.ask .go{background:var(--warn);color:var(--warnbg);border-color:var(--warn);font-weight:500}
+/* needs-input inbox */
+#inboxBtn{white-space:nowrap}
+#inboxBtn.pending{color:var(--warn);border-color:var(--warn);background:var(--warnbg)}
+.inbox-count{margin-inline-start:5px;font:600 12px var(--mono)}
+.inbox-pop{width:min(430px,calc(100vw - 32px));padding:0;max-height:min(65vh,480px);overflow:auto;overscroll-behavior:contain}
+.inbox-pop h2{margin:0;padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px;font-weight:600}
+.inbox-empty{margin:0;padding:12px;color:var(--mute)}
+.inbox-list{margin:0;padding:0;list-style:none}
+.inbox-row{display:flex;align-items:flex-start;border-inline-start:3px solid var(--warn);background:var(--warnbg)}
+.inbox-row + .inbox-row{border-top:1px solid var(--line)}
+.inbox-row .inbox-open{display:grid;flex:1;gap:4px;padding:8px 10px;overflow-wrap:anywhere}
+.inbox-meta{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;font:12px var(--mono);color:var(--mute)}
+.inbox-meta b{color:var(--warn)}
+.inbox-who{font:600 13px var(--mono)}
+.inbox-detail{font-size:13px;color:var(--mute);white-space:pre-wrap}
+.inbox-row .inbox-dismiss{width:auto;margin:8px 6px 0 0;padding:0 6px;min-height:26px;font-size:12px;color:var(--mute)}
+.steps li.request{background:var(--warnbg);box-shadow:inset 3px 0 var(--warn);scroll-margin-top:135px}
+.steps li.request .lb{overflow-wrap:anywhere;white-space:normal}
 
 /* layout */
 main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;margin-block:18px 32px;align-items:start}
@@ -230,23 +241,19 @@ button:disabled{opacity:.6;cursor:progress}
   .sum{margin:0;width:100%;justify-content:space-between}
   .launch{margin-left:auto}
   #statsPop{left:0;right:auto}
+  .inbox-menu{position:static}
+  .inbox-pop{top:calc(100% + 6px);right:max(16px,env(safe-area-inset-right,0px))}
 }
 @media(max-width:420px){
+  .top .wrap{column-gap:8px}
+  .brand h1{font-size:19px}
+  #inboxBtn,.launch{padding-inline:7px;font-size:12px}
   .sum{gap:8px;padding-inline:10px}
   .ctr + .ctr{padding-left:8px}
   .spark{width:56px}
   #statsPop div{padding:8px}
   #statsPop small{overflow-wrap:anywhere}
 }
-
-/* Permission rows */
-.ask{display:grid;gap:8px}
-.ask-row{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
-.ask-row + .ask-row{border-top:1px solid color-mix(in srgb,var(--warn) 25%,transparent);padding-top:8px}
-.ask-row .badge{min-width:10ch}
-.ask p{overflow-wrap:anywhere}
-.ask .wt{white-space:nowrap}
-.ask-actions{display:flex;gap:6px}
 
 /* Session controls */
 .side h2{align-items:center;min-height:26px;gap:8px}
@@ -338,12 +345,20 @@ button:disabled{opacity:.6;cursor:progress}
     </button>
     <div class="pop" id="statsPop" hidden></div>
   </div>
+  <div class="menu inbox-menu">
+    <button id="inboxBtn" aria-expanded="false" aria-controls="inboxPop">Needs input <span class="inbox-count" id="inboxCount" hidden></span></button>
+    <section class="pop inbox-pop" id="inboxPop" aria-labelledby="inboxTitle" hidden>
+      <h2 id="inboxTitle">Pending requests</h2>
+      <p class="inbox-empty" id="inboxEmpty">No requests waiting.</p>
+      <ul class="inbox-list" id="inboxList"></ul>
+    </section>
+  </div>
   <button class="launch" id="launchBtn" title="Open a new tracked Claude Code session">New session</button>
   <div class="menu">
     <button id="moreBtn" aria-label="More actions" aria-expanded="false" aria-controls="morePop">⋯</button>
     <div class="pop" id="morePop" hidden>
         <div id="status" class="status" role="status"><i aria-hidden="true"></i><span id="statusText">connecting…</span></div>
-      <button id="notifyBtn" title="System notifications when an agent needs your input or an API call fails">Notifications: off</button>
+      <button id="notifyBtn" title="System notifications for input requests, API errors, and completed turns">Notifications: off</button>
       <button id="pauseBtn">Pause feed</button>
       <button id="clearBtn">Clear everything</button>
       <label id="terminal" class="terminal" hidden>Terminal<select id="termSel"></select></label>
@@ -352,7 +367,6 @@ button:disabled{opacity:.6;cursor:progress}
 </div></header>
 
 <div class="wrap">
-  <section class="ask" id="ask" aria-label="Agents waiting for input" hidden></section>
   <main>
     <aside class="side">
       <h2>Sessions <span class="side-actions"><span id="sCount"></span><button id="showAll" hidden>Show all</button></span></h2>
@@ -477,7 +491,7 @@ function identify(e) {
     if (name) agentNames[agent] = String(name);
   }
   const ts = a['event.timestamp'] ? new Date(a['event.timestamp']) : new Date(Number(e.time) / 1e6);
-  const notices = type === 'user_prompt' ? taskNotices(a.prompt) : null;
+  const notices = type === 'user_prompt' || type === 'hook.UserPromptSubmit' ? taskNotices(a.prompt) : null;
   return { type, a, ts, raw: e, notices, session: String(a['session.id'] || 'unknown'), agent, agentName: agent === 'main' ? 'main' : (agentNames[agent] || 'subagent') };
 }
 
@@ -554,28 +568,32 @@ function bump(s, { type, a, notices }) {
   if (type === 'tool_result') { s.tools++; if (a.success != null && !bool(a.success)) s.toolFail++; }
 }
 
-let totals, types, sessions, events, seq = 0, focus = null; // focus: {session, agent?}
-let view = 'room', turnsShown = TURN_PAGE;
+let totals, types, sessions, sessionLifecycle, events, seq = 0, focus = null; // focus: {session, agent?}
+let view = 'room', turnsShown = TURN_PAGE, transcriptRequest = null;
 const openTurns = new Map();   // turn key -> open?
 const expandedMessages = new Set();
 const offGroups = new Set();
 function reset() {
   totals = newStats(); types = Object.create(null);
   sessions = new Map(); // sid -> {id, name, color, first, last, terminal, stats, agents: Map, turns: [], turnBy: Map}
+  sessionLifecycle = new Map(); // retains exit markers while late telemetry arrives
   events = [];          // every event shown in the views, oldest first (capped)
-  focus = null; openTurns.clear(); expandedMessages.clear(); turnsShown = TURN_PAGE;
+  focus = null; transcriptRequest = null; openTurns.clear(); expandedMessages.clear(); turnsShown = TURN_PAGE;
 }
 reset();
 let paused = false, pendingPaused = 0;
 const buckets = new Array(60).fill(0);
+const isEnded = (s) => sessionLifecycle.get(s.id)?.ended;
+const liveSessions = () => [...sessions.values()].filter((s) => !isEnded(s));
 
 // session + agent records for an event, created on first sight
-function ensure(ev) {
+function ensure(ev, live) {
   const { a, ts, session, agent, agentName } = ev;
   let s = sessions.get(session);
   if (!s) sessions.set(session, s = { id: session, name: readSessionName(session), color: SESS_COLORS[colorSeq++ % SESS_COLORS.length], first: ts, last: ts, terminal: a['terminal.type'],
     stats: newStats(), agents: new Map(), turns: [], turnBy: new Map(), nTurn: 0 });
   if (!s.terminal && a['terminal.type']) s.terminal = a['terminal.type']; // hook events don't carry it
+  if (!live) return { s, ag: null };
   let ag = s.agents.get(agent);
   if (!ag) s.agents.set(agent, ag = { key: agent, name: agentName, stats: newStats(), first: ts, last: ts, finishedAt: null, workEventAt: null, waiting: null });
   if (agentName !== 'subagent') ag.name = agentName; // name can arrive after the first event
@@ -588,9 +606,11 @@ function track(ev, s, ag) {
   types[type] = (types[type] || 0) + 1;
   s.last = ts > s.last ? ts : s.last;
   bump(s.stats, ev);
-  ag.last = ts > ag.last ? ts : ag.last;
-  bump(ag.stats, ev);
-  if (type === 'api_request' && ev.agent === 'main' && (!s.latestRequest || ts >= s.latestRequest.ts)) {
+  if (ag) {
+    ag.last = ts > ag.last ? ts : ag.last;
+    bump(ag.stats, ev);
+  }
+  if (ag && type === 'api_request' && ev.agent === 'main' && (!s.latestRequest || ts >= s.latestRequest.ts)) {
     const tokens = INPUT_TOKEN_KEYS.some((key) => a[key] != null) ? inputTokens(a) : null;
     s.latestRequest = { ts, tokens, model: a.model };
   }
@@ -598,23 +618,18 @@ function track(ev, s, ag) {
 }
 
 // ---------- turns: everything between one prompt and the next, keyed by prompt.id ----------
-function finishTurn(s, t) {
-  if (t.done) return;
-  t.done = true;
-  const secs = (t.end - t.start) / 1000;
-  // a long task that finished cleanly, just now: celebrate
-  if (secs >= 30 && !t.stats.toolFail && !t.stats.apiErr && Date.now() - t.end < 120000) celebrate(s, secs);
-}
 function newTurn(s, pid, ts, finishPrevious = true) {
-  if (finishPrevious) s.turns.forEach((t) => finishTurn(s, t)); // a new prompt means the previous turns finished
+  if (finishPrevious) s.turns.forEach((t) => { t.done = true; });
   const t = { key: s.id + ':' + (pid || '#' + (++s.nTurn)), pid, start: ts, end: ts, events: [], prompt: null, reply: null, done: false, stats: newStats() };
   s.turns.push(t);
   if (pid) s.turnBy.set(pid, t);
   while (s.turns.length > MAX_TURNS) { const old = s.turns.shift(); if (old.pid) s.turnBy.delete(old.pid); openTurns.delete(old.key); }
   return t;
 }
-function turnFor(ev, s) {
+function turnFor(ev, s, live = true) {
   const pid = ev.a['prompt.id'];
+  // Late records can update an existing turn without creating new live work.
+  if (!live) return pid ? s.turnBy.get(pid) : s.turns.findLast((t) => t.start <= ev.ts);
   if (pid) return s.turnBy.get(pid) || newTurn(s, pid, ev.ts, !ev.notices);
   if ((ev.type === 'user_prompt' && !ev.notices) || !s.turns.length) return newTurn(s, null, ev.ts);
   return s.turns.at(-1);
@@ -659,92 +674,141 @@ const KIND_LABEL = { permission: 'Permission needed', question: 'Question waitin
 // hook events that only move the waiting state; kept out of the views and stats (tool_result etc. already cover them)
 const QUIET_HOOKS = new Set(['hook.PostToolUse', 'hook.PostToolUseFailure', 'hook.UserPromptSubmit', 'hook.ElicitationResult', 'hook.Stop', 'hook.SubagentStop']);
 // events showing the agent moved on, i.e. the human answered
-const CLEARS = new Set(['user_prompt', 'api_request', 'tool_result', 'assistant_response', 'subagent_completed',
+const CLEARS = new Set(['user_prompt', 'api_request', 'tool_result', 'subagent_completed',
   'hook.PostToolUse', 'hook.PostToolUseFailure', 'hook.UserPromptSubmit', 'hook.ElicitationResult', 'hook.Stop', 'hook.SubagentStop']);
+
+function isQuestionRequest({ type, a }) {
+  return a.tool_name === 'AskUserQuestion' && (type === 'hook.PreToolUse' || type === 'hook.PermissionRequest');
+}
+function questionDetail(input) {
+  return Array.isArray(input?.questions)
+    ? input.questions.map((q) => q?.question).filter((q) => typeof q === 'string').join(' · ') : '';
+}
 
 function updateWaiting(ev, s, ag) {
   const { type, a, ts } = ev;
   let w = null;
-  if (type === 'hook.PermissionRequest') w = { kind: 'permission', tool: a.tool_name, arg: toolArg(a.tool_input), detail: toolBrief(a.tool_name, a.tool_input) };
+  if (isQuestionRequest(ev)) w = { kind: 'question', tool: a.tool_name, detail: questionDetail(a.tool_input) };
+  else if (type === 'hook.PermissionRequest') w = { kind: 'permission', tool: a.tool_name, detail: toolBrief(a.tool_name, a.tool_input) };
   else if (type === 'hook.Notification' && Object.hasOwn(ASK_TYPES, a.notification_type)) w = { kind: ASK_TYPES[a.notification_type], detail: a.message || '' };
 
+  const prev = ag.waiting;
   if (w) {
-    const prev = ag.waiting;
-    // the ~6s permission_prompt Notification repeats a PermissionRequest we already flagged: don't alert twice,
-    // and an idle nudge never replaces something more urgent
-    if (prev && (prev.kind === w.kind || w.kind === 'idle' || (prev.kind === 'permission' && w.kind === 'input'))) return;
-    ag.waiting = { ...w, since: ts };
+    // When a generic Notification arrives first, upgrade the inbox item to
+    // the actual request as soon as its tool hook arrives.
+    if (prev?.kind === w.kind) {
+      if (prev.event.type === 'hook.Notification' && type !== 'hook.Notification') {
+        ag.waiting = { ...w, since: prev.since, event: ev };
+      }
+      return;
+    }
+    if (prev && (w.kind === 'idle' || (prev.kind === 'permission' && w.kind === 'input'))) return;
+    ag.waiting = { ...w, since: ts, event: ev };
     alertWaiting(s, ag);
     return;
   }
-  if (!ag.waiting) return;
+  if (!prev) return;
+  if (prev.tool && a.tool_name && prev.tool !== a.tool_name) return;
+  // Approving the question tool opens the dialog. Its result carries the answer.
+  if (prev.tool === 'AskUserQuestion' && (type === 'api_request' || (type === 'tool_decision' && a.decision !== 'reject'))) return;
   const moved = CLEARS.has(type) || (type === 'tool_decision' && /^user_/.test(a.source || ''));
   // OTel logs are batched (~1s), so one from *before* the prompt can arrive after the hook: only later ones count
-  if (moved && (type.startsWith('hook.') || ts > ag.waiting.since)) ag.waiting = null;
+  if (moved && (type.startsWith('hook.') || ts > prev.since)) ag.waiting = null;
 }
 
 const RESUMES_WORK = new Set(['user_prompt', 'api_request', 'tool_result', 'tool_decision', 'hook.UserPromptSubmit']);
 function updateCompletion(ev, s, ag) {
   const { type, ts } = ev;
   const main = ag.key === 'main';
-  const finished = main ? type === 'hook.Stop' || type === 'assistant_response'
-    : type === 'hook.SubagentStop' || type === 'subagent_completed';
+  const finished = main ? type === 'hook.Stop' : type === 'hook.SubagentStop' || type === 'subagent_completed';
   if (!finished && !RESUMES_WORK.has(type)) return;
   if (ag.workEventAt && ts < ag.workEventAt) return; // older telemetry batches can arrive after a hook
   ag.workEventAt = ts;
-  const wasFinished = ag.finishedAt != null;
   if (!finished) {
     ag.finishedAt = null;
+    if (main && (type === 'user_prompt' || type === 'hook.UserPromptSubmit')) ag.promptAt = ts;
     // Prompt hooks arrive before the first OTel batch, including when prompt logging is off.
     if (type === 'hook.UserPromptSubmit') {
       if (ts > ag.last) ag.last = ts;
       if (ts > s.last) s.last = ts;
     }
-  } else if (!wasFinished) {
-    ag.finishedAt = ts;
-    if (main && Date.now() - ts < ACTIVE_MS) {
-      notify('Claude finished', s.name, { tag: 'finished:' + s.id, color: 'var(--ok)', focus: { session: s.id } });
-    }
+    return;
   }
+  ag.finishedAt ??= ts;
+  if (!main) return;
+
+  // Replies and tools are logged throughout a turn. Alert once when its Stop
+  // hook confirms that a prompt we observed has reached the end of the work.
+  const previousStop = ag.stopAt;
+  ag.stopAt = ts;
+  if (!ag.promptAt || (previousStop && ag.promptAt <= previousStop)) return;
+  const age = Date.now() - ts;
+  if (age < ACTIVE_MS) notify('Claude finished', s.name, { tag: 'finished:' + s.id, color: 'var(--ok)', focus: { session: s.id } });
+  const turn = transcriptTurns(s).at(-1);
+  const seconds = (ts - ag.promptAt) / 1000;
+  if (turn && seconds >= 30 && age < 120000 && !turn.stats.toolFail && !turn.stats.apiErr) celebrate(s, seconds);
 }
 
 function waitingList() {
   const list = [];
-  sessions.forEach((s) => s.agents.forEach((ag) => ag.waiting && list.push({ s, ag, w: ag.waiting })));
-  return list.sort((x, y) => (x.w.kind === 'idle') - (y.w.kind === 'idle') || x.w.since - y.w.since);
+  liveSessions().forEach((s) => s.agents.forEach((ag) => {
+    if (ag.waiting && ag.waiting.kind !== 'idle') list.push({ s, ag, w: ag.waiting });
+  }));
+  return list.sort((a, b) => a.w.since - b.w.since);
 }
 const whoLabel = (s, ag) => s.name + (ag.key === 'main' ? '' : ' › ' + ag.name);
 const focusOf = (s, ag) => ({ session: s.id, agent: ag.key === 'main' ? undefined : ag.key });
 
-let askRows = '';
-function renderAsk() {
+function openRequest(s, ag, waiting) {
+  if (sessions.get(s.id) !== s || isEnded(s)) return;
+  closePops();
+  openTranscript(focusOf(s, ag), waiting.event);
+}
+
+let inboxRows = '';
+function renderInbox() {
   const list = waitingList();
-  const urgent = list.filter((x) => x.w.kind !== 'idle').length;
-  document.title = urgent ? `(${urgent}) needs input · Claude HUB` : 'Claude HUB';
-  const box = $('ask');
-  box.hidden = !list.length;
-  const rows = list.map(({ s, ag, w }, i) => {
-    const who = `<b>${esc(ag.key === 'main' ? 'Claude' : ag.name)}</b> in <b style="color:${s.color}">${esc(s.name)}</b>`;
-    const what = w.kind === 'permission' ? `wants to run <code>${esc(trunc(w.detail || 'a tool', 140))}</code>`
-      : w.kind === 'idle' ? 'is waiting for your next prompt' : `needs input${w.detail ? ' · ' + esc(trunc(w.detail, 140)) : ''}`;
-    return `<div class="ask-row"><span class="badge">${esc(w.kind)}</span>
-      <p>${who} ${what}<span class="wt" data-wait="${+w.since}"></span></p>
-      <div class="ask-actions"><button class="go" data-i="${i}">Show me</button>
-      <button data-x="${i}" title="Dismiss (e.g. if that session was closed)">Dismiss</button></div></div>`;
+  document.title = list.length ? `(${list.length}) needs input · Claude HUB` : 'Claude HUB';
+  const trigger = $('inboxBtn');
+  trigger.classList.toggle('pending', list.length > 0);
+  $('inboxCount').hidden = !list.length;
+  $('inboxCount').textContent = list.length;
+  $('inboxEmpty').hidden = list.length > 0;
+  const box = $('inboxList');
+  const rows = list.map(({ s, ag, w }) => {
+    const who = whoLabel(s, ag);
+    const id = w.event.id;
+    const detail = esc(trunc(w.detail || '', 180));
+    return `<li class="inbox-row">
+      <button type="button" class="inbox-open" data-open="${id}" title="Open request in Transcript">
+        <span class="inbox-meta"><b>${esc(KIND_LABEL[w.kind])}</b><span data-wait="${+w.since}"></span></span>
+        <span class="inbox-who">${esc(who)}</span>
+        ${detail ? `<span class="inbox-detail">${w.kind === 'permission' ? '<code>' + detail + '</code>' : detail}</span>` : ''}
+      </button>
+      <button type="button" class="inbox-dismiss" data-dismiss="${id}" aria-label="Dismiss request from ${esc(who)}">Dismiss</button>
+    </li>`;
   }).join('');
-  if (rows !== askRows) { box.innerHTML = rows; askRows = rows; }
+  if (rows !== inboxRows) {
+    const active = box.contains(document.activeElement) ? document.activeElement : null;
+    const requestId = active?.dataset.open ?? active?.dataset.dismiss;
+    box.innerHTML = rows;
+    inboxRows = rows;
+    if (requestId != null) {
+      const control = box.querySelector(`[data-${active.dataset.open == null ? 'dismiss' : 'open'}="${requestId}"]`)
+        || box.querySelector('.inbox-open') || trigger;
+      control.focus({ preventScroll: true });
+    }
+  }
   box.querySelectorAll('[data-wait]').forEach((node) => {
-    node.textContent = 'waiting ' + clock((Date.now() - +node.dataset.wait) / 1000);
+    node.textContent = 'Waiting ' + clock((Date.now() - +node.dataset.wait) / 1000);
   });
   box.onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    const it = list[+(b.dataset.i ?? b.dataset.x)];
-    if (!it) return;
-    if (b.dataset.x != null) { it.ag.waiting = null; markView(); scheduleRender(); return; }
-    const t = transcriptTurns(it.s).at(-1);
-    if (t) openTurns.set(t.key, true);
-    openTranscript(focusOf(it.s, it.ag));
+    const item = list.find(({ w }) => w.event.id === +(b.dataset.open ?? b.dataset.dismiss));
+    if (!item || item.ag.waiting !== item.w) return;
+    if (b.dataset.dismiss != null) { item.ag.waiting = null; markView(); scheduleRender(); }
+    else openRequest(item.s, item.ag, item.w);
   };
 }
 
@@ -766,17 +830,17 @@ $('notifyBtn').onclick = async () => {
     const p = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
     notifyOn = p === 'granted';
     if (p === 'denied') toast('Notifications are blocked', 'Allow them for this site in your browser settings, then try again', 'var(--red)', 8000);
-    if (notifyOn) toast('Notifications on', 'You\'ll get a system notification when an agent needs you and this tab isn\'t focused', 'var(--ok)');
+    if (notifyOn) toast('Notifications on', 'System notifications are available when this tab isn\'t focused', 'var(--ok)');
   }
   try { localStorage.setItem(NOTIFY_KEY, notifyOn ? '1' : '0'); } catch {}
   renderNotifyBtn();
 };
 
-function notify(title, body, { tag, color = 'var(--warn)', focus: f } = {}) {
-  const onClick = f ? () => setFocus(f, true) : null;
+function notify(title, body, { tag, color = 'var(--warn)', focus: f, open } = {}) {
+  const onClick = open || (f ? () => setFocus(f, true) : null);
   if (canSystem() && (document.hidden || !document.hasFocus())) {
     try {
-      const n = new Notification(title, { body, ...(tag ? { tag, renotify: true } : {}) });
+      const n = new Notification(title, { body, icon: NOTIFY_ICON, ...(tag ? { tag, renotify: true } : {}) });
       n.onclick = () => { window.focus(); onClick?.(); n.close(); };
       return;
     } catch {} // fall through to a toast
@@ -787,15 +851,14 @@ function notify(title, body, { tag, color = 'var(--warn)', focus: f } = {}) {
 function alertWaiting(s, ag) {
   const w = ag.waiting;
   notify(KIND_LABEL[w.kind], whoLabel(s, ag) + (w.detail ? '\n' + w.detail : ''),
-    { tag: 'wait:' + s.id + ':' + ag.key, color: w.kind === 'idle' ? 'var(--hook)' : 'var(--warn)', focus: focusOf(s, ag) });
+    { tag: 'wait:' + s.id + ':' + ag.key, color: w.kind === 'idle' ? 'var(--hook)' : 'var(--warn)', focus: focusOf(s, ag),
+      open: w.kind === 'idle' ? undefined : () => openRequest(s, ag, ag.waiting?.since === w.since ? ag.waiting : w) });
 }
 
 function alertOther(ev, s, ag) {
   const { type, a } = ev;
   if (type === 'api_error') notify('API error' + (a.status_code ? ' ' + a.status_code : ''), whoLabel(s, ag) + '\n' + trunc(a.error || a.model || '', 120),
     { tag: 'err:' + s.id, color: 'var(--red)', focus: focusOf(s, ag) });
-  if (type === 'hook.Notification' && a.notification_type === 'agent_completed') notify('Background agent finished', whoLabel(s, ag) + (a.message ? '\n' + a.message : ''),
-    { color: 'var(--ok)', focus: focusOf(s, ag) });
 }
 
 // ---------- celebration: confetti from the session card when a long task finishes cleanly ----------
@@ -858,6 +921,13 @@ function bot(color, state, inRoom = false) {
   const attrs = `class="bot ${state}" shape-rendering="crispEdges" aria-hidden="true"`;
   return inRoom ? `<g ${attrs}>${inner}</g>` : `<svg ${attrs} viewBox="0 0 48 48">${inner}</svg>`;
 }
+
+const NOTIFY_ICON = 'data:image/svg+xml,' + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">
+    <rect x="1" y="1" width="62" height="62" rx="8" fill="#131e30" stroke="#40dff5" stroke-width="2"/>
+    <g transform="translate(8 8)">${bot('#7673db', 'working', true)}</g>
+  </svg>`,
+);
 
 const SCREEN_ORDER = { a: 0, w: 1, i: 2, d: 3 };
 const SCREEN_COLOR = { a: PIXEL_COLOR.asking, w: PIXEL_COLOR.working, d: PIXEL_COLOR.done, i: PIXEL_COLOR.idle };
@@ -1091,6 +1161,7 @@ function togglePop(btn, pop) {
 }
 function closePops() { document.querySelectorAll('.pop').forEach((p) => p.hidden = true); document.querySelectorAll('.menu [aria-expanded]').forEach((b) => b.setAttribute('aria-expanded', 'false')); }
 togglePop($('sumBtn'), $('statsPop'));
+togglePop($('inboxBtn'), $('inboxPop'));
 togglePop($('moreBtn'), $('morePop'));
 document.addEventListener('click', (e) => { if (!e.target.closest('.pop')) closePops(); });
 
@@ -1102,7 +1173,7 @@ function sessState(s) {
   if (ags.some((ag) => agentState(ag) === 'w')) return 'working';
   const main = s.agents.get('main');
   if (main?.finishedAt != null) return 'done';
-  if (main?.waiting) return 'idle';
+  if (main?.waiting || s.agents.size === 0) return 'idle';
   return 'quiet';
 }
 function stateLine(s, st) {
@@ -1224,7 +1295,8 @@ function renameSession(s, value) {
 
 function renderSessions() {
   const box = $('sessions');
-  if (!sessions.size) {
+  const list = liveSessions();
+  if (!list.length) {
     $('sCount').textContent = '0 active';
     if (!box.querySelector('.side-empty')) box.innerHTML = `<div class="side-empty">${bot('#8f98a8', 'idle')}No sessions yet</div>`;
     sessionCards.clear();
@@ -1234,7 +1306,7 @@ function renderSessions() {
   const active = document.activeElement;
   const activeSession = active.closest('.sess')?.dataset.s;
   const activeAgent = active.dataset.a;
-  const list = [...sessions.values()].sort((a, b) => b.last - a.last);
+  list.sort((a, b) => b.last - a.last);
   let activeCount = 0;
   let next = box.firstElementChild;
   for (const s of list) {
@@ -1289,8 +1361,8 @@ function renderSessions() {
     }
   }
   while (next) { const extra = next; next = next.nextElementSibling; extra.remove(); }
-  for (const id of sessionCards.keys()) if (!sessions.has(id)) sessionCards.delete(id);
-  $('sCount').textContent = `${activeCount}/${sessions.size} active`;
+  for (const [id, entry] of sessionCards) if (!sessions.has(id) || isEnded(entry.session)) sessionCards.delete(id);
+  $('sCount').textContent = `${activeCount}/${list.length} active`;
   if (activeSession && document.activeElement !== active) {
     const card = sessionCards.get(activeSession)?.card;
     const control = card?.contains(active) ? active
@@ -1317,6 +1389,7 @@ function renderFocus() {
 function setFocus(f, keep = false) { // keep: don't toggle off when it's already the focus
   focus = !keep && f && focus && f.session === focus.session && f.agent === focus.agent ? null : f;
   turnsShown = TURN_PAGE;
+  transcriptRequest = null;
   renderFocus();
   renderView();
   scheduleRender();
@@ -1326,6 +1399,7 @@ $('showAll').onclick = $('focusClear').onclick = () => setFocus(null);
 // ---------- views ----------
 function setView(v) {
   view = v;
+  if (v !== 'chat') transcriptRequest = null;
   document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.v === v));
   $('rawTools').hidden = v !== 'raw';
   $('view').setAttribute('aria-labelledby', v + 'Tab');
@@ -1334,14 +1408,25 @@ function setView(v) {
 }
 document.querySelectorAll('#tabs button').forEach((b) => b.onclick = () => setView(b.dataset.v));
 
-function openTranscript(f) {
+function openTranscript(f, request = null) {
   focus = f;
+  transcriptRequest = request;
   turnsShown = TURN_PAGE;
+  if (request) {
+    const turns = transcriptTurns(request.s);
+    const index = turns.findIndex((t) => t.events.includes(request));
+    if (index >= 0) {
+      turnsShown = Math.max(TURN_PAGE, turns.length - index);
+      openTurns.set(turns[index].key, true);
+    }
+  }
   setView('chat');
   scheduleRender();
-  const heading = $('view').querySelector('.phead h3');
-  heading?.focus({ preventScroll: true });
-  heading?.scrollIntoView({ block: 'nearest' });
+  const step = request && $('view').querySelector('.step.request');
+  if (request && !step) { inspect(request); return; }
+  const target = step || $('view').querySelector('.phead h3');
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: step ? 'center' : 'nearest' });
 }
 
 const emptyHTML = () => `<div class="empty">${bot('#8f98a8', 'idle')}<b>Nobody's here yet.</b><br>
@@ -1350,7 +1435,7 @@ const emptyHTML = () => `<div class="empty">${bot('#8f98a8', 'idle')}<b>Nobody's
 let roomKey;
 function renderRoom() {
   const panel = $('view');
-  const scene = [...sessions.values()].map((s) => ({
+  const scene = liveSessions().map((s) => ({
     id: s.id, name: s.name, c: s.color, state: sessState(s),
     agents: [...s.agents.values()].map((ag) => ({ key: ag.key, name: ag.name, st: agentState(ag) })),
   }));
@@ -1377,16 +1462,17 @@ function renderRoom() {
 function chatSession() {
   if (focus) return sessions.get(focus.session);
   let best = null;
-  sessions.forEach((s) => { if (!best || s.last > best.last) best = s; });
+  liveSessions().forEach((s) => { if (!best || s.last > best.last) best = s; });
   return best;
 }
 function phead(s, follow, turns) {
   const agent = focus && focus.session === s.id && focus.agent ? s.agents.get(focus.agent) : null;
-  const state = sessState(s);
+  const ended = isEnded(s);
+  const state = ended ? 'quiet' : sessState(s);
   return `<div class="phead" style="--c:${s.color}">${bot(s.color, state)}<h3 tabindex="-1">${esc(s.name)}${agent ? ' › ' + esc(agent.name) : ''}</h3>
     <span class="sub">${esc(sid8(s.id))}</span>${s.terminal ? `<span class="sub">${esc(s.terminal)}</span>` : ''}
     <span class="sub">${plural(turns.filter((t) => !t.systemOnly).length, 'turn')}</span><span class="sub">${k(s.stats.tokIn + s.stats.tokOut)} tok · ${money(s.stats.cost)}</span>
-    ${state === 'done' ? '<span class="st d">' + stateLine(s, state) + '</span>' : ''}
+    ${ended ? '<span class="st">Exited</span>' : state === 'done' ? '<span class="st d">' + stateLine(s, state) + '</span>' : ''}
     ${follow ? '<span class="follow">following the most recent session. Click one to pin it</span>' : ''}</div>`;
 }
 
@@ -1402,6 +1488,7 @@ function stepLabel(ev) {
     return `<b>${esc(taskNoticeLabel(ev.notices))}</b>${summary ? `<code>${esc(trunc(summary, 120))}</code>` : ''}`;
   }
   const a = ev.a;
+  if (isQuestionRequest(ev)) return `<b>Asked a question</b><code>${esc(questionDetail(a.tool_input))}</code>`;
   switch (ev.type) {
     case 'api_request': return `<span>Thinking with <b>${esc(a.model || 'model')}</b></span><code>${k(inputTokens(a) + num(a.output_tokens))} tok · ${money(num(a.cost_usd))} · ${dur(a.duration_ms)}</code>`;
     case 'tool_result': {
@@ -1421,7 +1508,7 @@ function stepRow(ev, t) {
   rendered.set(ev.id, ev);
   const [g, c] = ICON(ev);
   const pill = ev.agent !== 'main' ? `<span class="apill" style="--ac:${agentColor(ev.agentName)}">${esc(ev.agentName)}</span>` : '';
-  return `<li class="step" data-e="${ev.id}" tabindex="0"><span class="off">+${((ev.ts - t.start) / 1000).toFixed(1)}s</span>
+  return `<li class="step${ev === transcriptRequest ? ' request' : ''}" data-e="${ev.id}" tabindex="0"><span class="off">+${((ev.ts - t.start) / 1000).toFixed(1)}s</span>
     <span class="ic" style="--k:${c}">${g}</span><span class="lb">${pill}${stepLabel(ev)}</span><button class="insp" data-e="${ev.id}">Inspect</button></li>`;
 }
 
@@ -1456,6 +1543,8 @@ function turnHTML(t, s, agentF) {
       <p data-e="${reply.id}" tabindex="0" class="${expandedMessages.has(reply.id) ? 'full' : ''}">${text}</p></div>`;
   }).join('');
   const shown = steps.slice(0, MAX_STEPS);
+  const targetIndex = steps.indexOf(transcriptRequest);
+  if (targetIndex >= MAX_STEPS) shown[MAX_STEPS - 1] = transcriptRequest;
   return `<article class="turn" style="--c:${s.color}">
     ${t.systemOnly ? '' : `<div class="msg u"><span class="role">user<time>${hms(t.start)}</time></span>
       <p${t.prompt ? ` data-e="${t.prompt.id}" tabindex="0" class="${expandedMessages.has(t.prompt.id) ? 'full' : ''}"` : ''}>${promptText}</p></div>`}
@@ -1580,7 +1669,10 @@ function renderView() {
   if (view === 'room') { renderRoom(); return; }
   roomKey = undefined;
   rendered = new Map();
+  const active = document.activeElement;
+  const restoreRequest = active?.closest('.step.request');
   $('view').innerHTML = view === 'chat' ? renderChat() : view === 'raw' ? renderRaw() : renderIns();
+  if (restoreRequest) $('view').querySelector(active.matches('.insp') ? '.step.request .insp' : '.step.request')?.focus({ preventScroll: true });
   $('view').querySelectorAll('details.work').forEach((d) => {
     let open = d.open;
     d.addEventListener('toggle', () => {
@@ -1654,7 +1746,9 @@ document.addEventListener('keydown', (ev) => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
   if (ev.key === 'Escape') {
     if (!$('drawer').hidden) { $('drawer').hidden = true; return; }
+    const inInbox = $('inboxPop').contains(document.activeElement);
     closePops();
+    if (inInbox) $('inboxBtn').focus();
     if (document.activeElement === s) { if (s.value) { s.value = ''; s.oninput({ target: s }); } else s.blur(); }
     return;
   }
@@ -1671,28 +1765,67 @@ let dirty = false;
 function scheduleRender() {
   if (dirty) return;
   dirty = true;
-  requestAnimationFrame(() => { dirty = false; renderTop(); renderSessions(); renderAsk(); maybeRenderView(); });
+  requestAnimationFrame(() => { dirty = false; renderTop(); renderSessions(); renderInbox(); maybeRenderView(); });
+}
+
+function handleSessionLifecycle(ev) {
+  const ended = ev.type === 'hook.SessionEnd';
+  const previous = sessionLifecycle.get(ev.session);
+  if (!ev.a['session.id'] || (!ended && ev.a.source === 'compact') || (previous && ev.ts < previous.at)) return;
+  sessionLifecycle.set(ev.session, { at: ev.ts, ended });
+  const s = sessions.get(ev.session);
+  if (!s || Boolean(previous?.ended) === ended) return;
+
+  if (ended) {
+    s.agents.forEach((ag) => { ag.waiting = null; });
+    s.turns.forEach((turn) => { turn.done = true; });
+  } else {
+    s.agents.clear();
+    s.first = s.last = ev.ts;
+    s.latestRequest = null;
+  }
+
+  if (ended && focus?.session === s.id) setFocus(null);
+  else if (view === 'room') renderView(); // the live roster updates even with the event feed paused
+  else markView();
+  scheduleRender();
 }
 
 function handle(e) {
   const ev = identify(e);
-  const { s, ag } = ensure(ev);
-  if (!ev.notices) {
-    updateWaiting(ev, s, ag);
-    updateCompletion(ev, s, ag);
+  if (ev.type === 'hook.SessionStart' || ev.type === 'hook.SessionEnd') {
+    handleSessionLifecycle(ev);
+    return;
   }
-  alertOther(ev, s, ag);
-  if ((ev.type === 'hook.Stop' && ev.agent === 'main') || (ev.type === 'hook.Notification' && ev.a.notification_type === 'idle_prompt')) {
-    const t = s.turns.at(-1); if (t) finishTurn(s, t);
-    markView();
+  const life = sessionLifecycle.get(ev.session);
+  const live = !life || (!life.ended && ev.ts >= life.at);
+  if (!live && QUIET_HOOKS.has(ev.type)) return;
+  const { s, ag } = ensure(ev, live);
+  if (live) {
+    const mainStop = ev.type === 'hook.Stop' && ev.agent === 'main';
+    if (mainStop) {
+      const awaitingInput = [...s.agents.values()].some(({ waiting }) => waiting && waiting.kind !== 'idle');
+      const pendingTasks = Array.isArray(ev.a.background_tasks) && ev.a.background_tasks.length > 0;
+      if (awaitingInput || pendingTasks || (ag.workEventAt && ev.ts < ag.workEventAt)) return;
+    }
+    if (!ev.notices) {
+      updateWaiting(ev, s, ag);
+      updateCompletion(ev, s, ag);
+    }
+    alertOther(ev, s, ag);
+    if (mainStop || (ev.type === 'hook.Notification' && ev.a.notification_type === 'idle_prompt')) {
+      const t = s.turns.at(-1);
+      if (t) t.done = true;
+      markView();
+    }
   }
   if (QUIET_HOOKS.has(ev.type)) {
     if (view === 'room' || ev.type === 'hook.UserPromptSubmit') markView();
   } else {
     ev.id = ++seq; ev.group = groupOf(ev.type); ev.s = s;
     track(ev, s, ag);
-    ev.turn = turnFor(ev, s);
-    addToTurn(ev.turn, ev);
+    ev.turn = turnFor(ev, s, live);
+    if (ev.turn) addToTurn(ev.turn, ev);
     events.push(ev);
     if (events.length > MAX_EVENTS) {
       events.splice(0, events.length - MAX_EVENTS).forEach((old) => expandedMessages.delete(old.id));
@@ -1706,7 +1839,7 @@ function handle(e) {
 // every second: shift the activity window, tick clocks and "x ago" labels without rebuilding the view
 setInterval(() => {
   buckets.shift(); buckets.push(0);
-  renderTop(); renderSessions(); renderAsk();
+  renderTop(); renderSessions(); renderInbox();
   if (view === 'room') { markView(); maybeRenderView(); }
   document.querySelectorAll('#view [data-since]').forEach((x) => x.textContent = clock((Date.now() - +x.dataset.since) / 1000));
 }, 1000);
@@ -1725,7 +1858,7 @@ $('clearBtn').onclick = () => {
   if (paused) $('pauseBtn').textContent = 'Resume (0 new)';
   resetCounter($('tCost'));
   resetCounter($('tTok'));
-  renderTop(); renderSessions(); renderAsk();
+  renderTop(); renderSessions(); renderInbox();
   $('drawer').hidden = true;
   closePops();
   setFocus(null);
@@ -1936,7 +2069,7 @@ function demo() {
   setTimeout(tick, 3000);
 }
 
-renderTop(); renderNotifyBtn(); renderSessions(); renderView();
+renderTop(); renderNotifyBtn(); renderSessions(); renderInbox(); renderView();
 connect();
 devReload();
 if (new URLSearchParams(location.search).has('demo')) demo();
